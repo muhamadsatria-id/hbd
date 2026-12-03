@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="id"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>💖</title>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--p:#ff4d8d;--p2:#ffb3cf;--bg1:#fff0f6;--bg2:#ffc2da}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Poppins,sans-serif;color:#7a1f47;background:linear-gradient(160deg,var(--bg1),var(--bg2));overflow-x:hidden}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:0}
+#stage{position:relative;z-index1;z-index:1;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;animation:in .8s}
+@keyframes in{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+h1{font-family:'Dancing Script',cursive;font-size:clamp(2.2rem,8vw,3.8rem);margin:.2em 0;color:var(--p)}
+p{max-width:520px;line-height:1.7;white-space:pre-line}
+button,.btn{background:var(--p);color:#fff;border:0;border-radius:30px;padding:14px 32px;font:600 1rem Poppins;cursor:pointer;box-shadow:0 8px 20px #ff4d8d55;margin:6px}
+button.o{background:#fff;color:var(--p)}
+.card{background:#fffc;border-radius:22px;padding:22px;box-shadow:0 10px 30px #ff4d8d33;max-width:520px;width:100%}
+.opt{display:block;width:100%}
+.shake{animation:sh .4s}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.gal{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;width:100%;padding:10px}
+.gal figure{flex:0 0 78%;max-width:340px;margin:0;scroll-snap-align:center;background:#fff;padding:10px 10px 14px;border-radius:14px;box-shadow:0 8px 24px #ff4d8d44}
+.gal img{width:100%;height:320px;object-fit:cover;border-radius:10px}
+video,iframe{width:100%;max-width:640px;aspect-ratio:16/9;border:0;border-radius:18px;background:#000}
+input[type=range]{width:100%;accent-color:var(--p);height:40px}
+.rot{font-size:4rem;animation:rt 2s infinite}@keyframes rt{50%{transform:rotate(90deg)}}
+.big{font-size:4rem;animation:hb 1s infinite}@keyframes hb{50%{transform:scale(1.2)}}
+</style></head><body>
+<canvas id="fx"></canvas><div id="stage"></div>
+<script>
+const $=s=>document.querySelector(s),st=$('#stage');
+// ===== Sound effects (WebAudio, tanpa file) & musik =====
+let AC,mute=false,started=false;const BG=new Audio();BG.loop=true;BG.volume=.5;
+function tone(f,t=0,d=.15,ty='sine',v=.15){AC=AC||new(window.AudioContext||webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+ const o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.value=f;o.connect(g);g.connect(AC.destination);
+ const n=AC.currentTime+t;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.start(n);o.stop(n+d)}
+const SFX={click:()=>tone(660,0,.08),pop:()=>tone(700+Math.random()*500,0,.12,'sine',.2),
+ next:()=>[523,659,784].forEach((f,k)=>tone(f,k*.07,.15)),
+ win:()=>[523,659,784,1047].forEach((f,k)=>tone(f,k*.1,.25,'triangle')),
+ bad:()=>{tone(220,0,.2,'sawtooth',.08);tone(165,.12,.25,'sawtooth',.08)},
+ magic:()=>[0,1,2,3,4].forEach(k=>tone(800+k*180,k*.06,.2,'triangle',.1)),
+ puff:()=>[300,220,160].forEach((f,k)=>tone(f,k*.07,.2,'sawtooth',.05))};
+const sfx=n=>{if(!mute)try{SFX[n]()}catch(e){}};
+function playMusic(u){if(!u)return;if(BG.src.indexOf(u)<0)BG.src=u;started=true;if(!mute)BG.play().catch(()=>{})}
+document.addEventListener('click',e=>{if(e.target.closest('button'))sfx('click');
+ if(!started&&D.music)playMusic(D.music)});
+document.addEventListener('DOMContentLoaded',()=>{const b=document.createElement('button');b.textContent='🔊';
+ b.style.cssText='position:fixed;top:10px;right:10px;z-index:5;padding:8px 12px';
+ b.onclick=()=>{mute=!mute;b.textContent=mute?'🔇':'🔊';BG.muted=mute;if(!mute&&started)BG.play().catch(()=>{})};document.body.appendChild(b)});
+const DEF={name:'Sayang',from:'Aku',stages:[
+{type:'start',title:'Hai {nama} 💖',text:'Ada sesuatu spesial buat kamu...',extra:'Buka ✨'},
+{type:'landscape',title:'Satu hal lagi',text:'Miringkan HP kamu (landscape) ya 📱'},
+{type:'swipe',title:'Geser untuk lanjut',text:'Geser ke kanan 💌'},
+{type:'quiz',title:'Tebak-tebakan',text:'',extra:'Tanggal jadian kita bulan apa? | Januari;Maret;Mei | 2'},
+{type:'finale',title:'Selamat Ulang Tahun, {nama}! 🎂',text:'Terima kasih sudah ada.\n- {dari}'}]};
+let D=DEF,i=0;
+fetch('index.php?a=get').then(r=>r.json()).then(r=>{if(r.data)D=r.data}).catch(()=>{}).finally(show);
+const T=s=>(s||'').replace(/{nama}/g,D.name).replace(/{dari}/g,D.from);
+const E=(h)=>{st.innerHTML=h;st.style.animation='none';st.offsetWidth;st.style.animation=''};
+const next=()=>{i++;sfx('next');show()};
+function show(){
+  const s=D.stages[i];if(!s)return;
+  const head=`<h1>${T(s.title)}</h1>`+(s.text?`<p>${T(s.text)}</p>`:'');
+  if((s.type==='gallery'||s.type==='video'||s.type==='music')&&!(s.extra||'').trim())return next();
+  scrollTo(0,0);
+  if(s.type==='start'){E(`<div class=big>💗</div>${head}<button id=b>${s.extra||'Buka'}</button>`);$('#b').onclick=next}
+  else if(s.type==='message'){E(`${head}<button id=b>Lanjut 💕</button>`);$('#b').onclick=next}
+  else if(s.type==='landscape'){
+    const mq=matchMedia('(orientation:landscape)');
+    E(`<div class=rot>📱</div>${head}<button class=o id=b>Lewati</button>`);
+    const f=()=>{if(mq.matches){mq.removeEventListener('change',f);next()}};
+    mq.addEventListener('change',f);$('#b').onclick=()=>{mq.removeEventListener('change',f);next()};
+  }
+  else if(s.type==='swipe'){
+    E(`${head}<div class=card><input type=range id=r min=0 max=100 value=0></div>`);
+    const r=$('#r');r.onchange=()=>{if(+r.value>=95)next();else r.value=0}
+  }
+  else if(s.type==='gallery'){
+    const it=(s.extra||'').split('\n').filter(x=>x.trim()).map(l=>l.split('|').map(x=>x.trim()));
+    E(`${head}<div class=gal>${it.map(a=>`<figure><img src="${a[0]}"><figcaption>${a[1]||''}</figcaption></figure>`).join('')}</div><button id=b>Lanjut 💕</button>`);$('#b').onclick=next;
+  }
+  else if(s.type==='video'){
+    let u=(s.extra||'').trim(),m=u.match(/(?:youtu\.be\/|v=)([\w-]{11})/);
+    E(`${head}${m?`<iframe src="https://www.youtube.com/embed/${m[1]}" allowfullscreen></iframe>`:`<video src="${u}" controls playsinline></video>`}<button id=b>Lanjut 💕</button>`);$('#b').onclick=next;
+  }
+  else if(s.type==='quiz'){
+    const qs=(s.extra||'').split('\n').filter(x=>x.trim()).map(l=>{const a=l.split('|').map(x=>x.trim());return{q:a[0],o:(a[1]||'').split(';').map(x=>x.trim()),c:(+a[2]||1)-1}});
+    let n=0;const q=()=>{
+      const k=qs[n];if(!k)return next();
+      E(`${head}<div class=card id=c><p><b>${k.q}</b></p>${k.o.map((o,j)=>`<button class="opt o" data-j=${j}>${o}</button>`).join('')}<p id=m></p></div>`);
+      document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+        if(+b.dataset.j===k.c){sfx('win');$('#m').textContent='Benar! 🥰';setTimeout(()=>{n++;q()},800)}
+        else{$('#c').classList.remove('shake');void $('#c').offsetWidth;$('#c').classList.add('shake');sfx('bad');$('#m').textContent='Hmm coba lagi ya 😘'}
+      })};q();
+  }
+  else if(s.type==='music'){
+    E(`<div class=big>🎵</div>${head}<button id=b>▶ Putar lagu</button>`);
+    $('#b').onclick=()=>{mute=false;BG.muted=false;playMusic(s.extra.trim());next()};
+  }
+  else if(s.type==='typing'){
+    const t=T(s.extra||s.text);E(`<h1>${T(s.title)}</h1><div class=card><p id=ty style="min-height:140px;text-align:left"></p></div><button id=b style="visibility:hidden">Lanjut 💕</button>`);
+    let k=0;const el=$('#ty'),iv=setInterval(()=>{el.textContent=t.slice(0,++k);if(k%5==0)tone(1000,0,.03,'sine',.04);
+      if(k>=t.length){clearInterval(iv);$('#b').style.visibility='visible';sfx('magic')}},45);
+    $('#b').onclick=()=>{clearInterval(iv);next()};
+  }
+  else if(s.type==='tap'){
+    const N=+s.extra||10;let n=0;
+    E(`${head}<div style="position:relative;width:100%;max-width:420px;height:260px"><span id=hh style="position:absolute;font-size:3.4rem;cursor:pointer;user-select:none">💗</span></div>`);
+    const h=$('#hh'),mv=()=>{h.style.left=Math.random()*80+'%';h.style.top=Math.random()*75+'%'};mv();
+    h.onclick=()=>{n++;sfx('pop');mv();if(n>=N){h.remove();sfx('win');setTimeout(next,700)}};
+  }
+  else if(s.type==='cards'){
+    const m=(s.extra||'').split('\n').filter(x=>x.trim());let f=0;
+    E(`${head}<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center">${m.map(()=>`<div class=card style="width:150px;min-height:130px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:2.6rem">🎴</div>`).join('')}</div><button id=b style="visibility:hidden">Lanjut 💕</button>`);
+    document.querySelectorAll('.card').forEach((c,k)=>c.onclick=()=>{if(c.dataset.o)return;c.dataset.o=1;c.style.fontSize='.95rem';c.textContent=T(m[k]);sfx('magic');if(++f>=m.length)$('#b').style.visibility='visible'});
+    $('#b').onclick=next;
+  }
+  else if(s.type==='wish'){
+    E(`${head}<div class=card><textarea id=w rows=3 placeholder="Tulis harapanmu di sini..." style="width:100%;border:1px solid #ffb3cf;border-radius:12px;padding:10px;font:inherit"></textarea></div><button id=b>Kirim ke bintang ⭐</button>`);
+    $('#b').onclick=()=>{sfx('magic');$('#b').textContent='Terkirim! ✨';boom();setTimeout(next,1400)};
+  }
+  else if(s.type==='candle'){
+    E(`<div class=big>🎂</div><div style="font-size:2rem" id=fl>🕯️🕯️🕯️🕯️🕯️</div>${head}<button id=b>Tiup lilin 💨</button>`);
+    $('#b').onclick=()=>{sfx('puff');$('#fl').textContent='💨💨💨💨💨';$('#b').remove();setTimeout(()=>{sfx('win');boom()},500);setTimeout(next,2200)};
+  }
+  else if(s.type==='finale'){E(`<div class=big>🎂💖</div>${head}`);sfx('win');boom()}
+}
+// hati melayang
+const cv=$('#fx'),x=cv.getContext('2d');let H=[];
+function rs(){cv.width=innerWidth;cv.height=innerHeight}rs();addEventListener('resize',rs);
+for(let k=0;k<28;k++)H.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,s:10+Math.random()*22,v:.3+Math.random()*.9});
+function boom(){for(let k=0;k<60;k++)H.push({x:innerWidth/2,y:innerHeight,s:14+Math.random()*20,v:2+Math.random()*4})}
+(function loop(){x.clearRect(0,0,cv.width,cv.height);x.globalAlpha=.45;
+ H.forEach(h=>{h.y-=h.v;if(h.y<-40){h.y=innerHeight+40;h.x=Math.random()*innerWidth}
+  x.font=h.s+'px serif';x.fillText('💗',h.x,h.y)});requestAnimationFrame(loop)})();
+</script></body></html>

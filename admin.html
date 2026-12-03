@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="id"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin 💖</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+body{font-family:system-ui,sans-serif;background:#fff0f6;color:#5b1a38;margin:0;padding:16px}
+.w{max-width:760px;margin:auto}
+.c{background:#fff;border-radius:16px;padding:16px;margin:14px 0;box-shadow:0 4px 16px #ff4d8d22}
+input,select,textarea{width:100%;padding:10px;margin:4px 0 10px;border:1px solid #ffb3cf;border-radius:10px;font:inherit}
+textarea{min-height:90px}
+button{background:#ff4d8d;color:#fff;border:0;border-radius:20px;padding:10px 18px;cursor:pointer;margin:2px}
+button.g{background:#eee;color:#555}
+label{font-size:.85rem;font-weight:600}
+h2{color:#ff4d8d;margin:0 0 8px}
+small{color:#a05}
+</style></head><body><div class="w"><h2 style="font-size:1.6rem">💖 Panel Admin</h2><div id="app"></div></div>
+<script>
+const $=s=>document.querySelector(s),app=$('#app');
+const api=(a,d)=>fetch('index.php?a='+a,d?{method:'POST',body:JSON.stringify(d)}:{}).then(r=>r.json());
+const TYPES={start:'Pembuka (tombol)',landscape:'Putar HP (landscape)',swipe:'Geser untuk lanjut',message:'Pesan',gallery:'Galeri foto',quiz:'Tebak-tebakan',video:'Video',finale:'Penutup',typing:'Surat mengetik ✍️',tap:'Tangkap hati 💗',cards:'Kartu kejutan 🎴',wish:'Tulis harapan ⭐',candle:'Tiup lilin 🎂',music:'Lagu / Musik 🎵'};
+const EX={typing:'Teks yang diketik pelan-pelan',tap:'Jumlah ketukan (angka, mis. 10)',cards:'Satu pesan kartu per baris',music:'URL lagu (upload mp3)',start:'Teks tombol',gallery:'Satu foto per baris: url | caption',quiz:'Satu soal per baris: Pertanyaan | opsi1;opsi2;opsi3 | nomor jawaban benar',video:'URL video (upload / mp4 / YouTube)'};
+let D={name:'',from:'',stages:[]};
+
+async function init(){
+  const s=await api('status');
+  if(!s.setup)return setup(true);
+  if(!s.login)return app.innerHTML=`<div class=c><h2>Login</h2><input id=pw type=password placeholder=Password><button id=go>Masuk</button><p id=er></p></div>`,
+    $('#go').onclick=async()=>{const r=await api('login',{pw:$('#pw').value});r.ok?init():$('#er').textContent=r.err};
+  const g=await api('get');if(g.data)D=g.data;dash();
+}
+function setup(first){
+  return app.innerHTML=`<div class=c><h2>Koneksi Database MySQL</h2>
+  <label>Host</label><input id=h value=localhost><label>Username</label><input id=u><label>Password DB</label><input id=p type=password>
+  <label>Nama Database</label><input id=d><label>Password Admin ${first?'':'(kosongkan jika tidak diganti)'}</label><input id=pw type=password>
+  <button id=go>Simpan & Tes</button> ${first?'':'<button class=g onclick="init()">Batal</button>'}<p id=er></p></div>`,
+  $('#go').onclick=async()=>{const r=await api('setup',{h:$('#h').value,u:$('#u').value,p:$('#p').value,d:$('#d').value,pw:$('#pw').value});r.ok?init():$('#er').textContent=r.err}
+}
+function dash(){
+  app.innerHTML=`<div class=c><h2>Umum</h2><label>Nama pacar (pakai {nama} di teks)</label><input id=nm value="${D.name||''}">
+  <label>Dari (pakai {dari})</label><input id=fr value="${D.from||''}"><label>Musik latar utama (mp3, opsional)</label><input id=mus value="${D.music||''}"><input type=file accept="audio/*" onchange="upMusic(this)"><br><button class=g onclick="tpl()">✨ Isi contoh lengkap (27 tahap)</button></div><div id=st></div>
+  <div class=c><label>Tambah tahap</label><select id=ty>${Object.entries(TYPES).map(([k,v])=>`<option value=${k}>${v}</option>`).join('')}</select>
+  <button id=add>+ Tambah</button></div>
+  <div class=c><button id=sv>💾 Simpan Semua</button> <button class=g onclick="setup()">⚙️ DB / Password</button> <button class=g id=lo>Keluar</button> <a href=index.html target=_blank>Lihat situs</a><p id=ms></p></div>
+  <div class=c><h2>QR Hati 💗</h2><label>URL tujuan</label><input id=qu value="${location.href.replace('admin.html','index.html')}">
+  <label>Warna</label><input id=qc type=color value="#e6004c" style="height:44px"><button id=qg>Buat QR</button><br><canvas id=qr style="max-width:100%"></canvas><br><button class=g id=qd>Download PNG</button></div>`;
+  list();
+  $('#add').onclick=()=>{sync();D.stages.push({type:$('#ty').value,title:'',text:'',extra:''});list()};
+  $('#sv').onclick=async()=>{sync();const r=await api('save',{data:D});$('#ms').textContent=r.ok?'Tersimpan ✅':r.err};
+  $('#lo').onclick=async()=>{await api('logout');init()};
+  $('#qg').onclick=qr;$('#qd').onclick=()=>{const a=document.createElement('a');a.href=$('#qr').toDataURL();a.download='qr-hati.png';a.click()};
+}
+function list(){
+  $('#st').innerHTML=D.stages.map((s,n)=>`<div class=c><b>${n+1}. ${TYPES[s.type]}</b>
+  <button class=g onclick="mv(${n},-1)">↑</button><button class=g onclick="mv(${n},1)">↓</button><button class=g onclick="del(${n})">🗑</button>
+  <label>Judul</label><input data-n=${n} data-k=title value="${esc(s.title)}">
+  <label>Teks</label><textarea data-n=${n} data-k=text>${esc(s.text)}</textarea>
+  ${EX[s.type]?`<label>${EX[s.type]}</label><textarea data-n=${n} data-k=extra>${esc(s.extra)}</textarea>`:''}
+  ${['gallery','video','music'].includes(s.type)?`<input type=file accept="${s.type==='video'?'video/*':s.type==='music'?'audio/*':'image/*'}" onchange="up(${n},this)">`:''}</div>`).join('');
+}
+const esc=t=>(t||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+async function upMusic(el){if(!el.files[0])return;const f=new FormData();f.append('f',el.files[0]);
+  const r=await fetch('index.php?a=upload',{method:'POST',body:f}).then(r=>r.json());if(r.err)return alert(r.err);$('#mus').value=r.url}
+function sync(){D.music=$('#mus').value;D.name=$('#nm').value;D.from=$('#fr').value;document.querySelectorAll('[data-k]').forEach(e=>D.stages[e.dataset.n][e.dataset.k]=e.value)}
+function mv(n,d){sync();const m=n+d;if(m<0||m>=D.stages.length)return;[D.stages[n],D.stages[m]]=[D.stages[m],D.stages[n]];list()}
+function del(n){sync();D.stages.splice(n,1);list()}
+async function up(n,el){
+  if(!el.files[0])return;sync();const f=new FormData();f.append('f',el.files[0]);
+  const r=await fetch('index.php?a=upload',{method:'POST',body:f}).then(r=>r.json());
+  if(r.err)return alert(r.err);
+  const s=D.stages[n];s.extra=s.type==='gallery'?(s.extra?s.extra+'\n':'')+r.url+' | ':r.url;list();
+}
+function heart(c,x,y,s){c.beginPath();c.moveTo(x+s/2,y+s*.95);c.bezierCurveTo(x-s*.2,y+s*.45,x+s*.1,y-s*.1,x+s/2,y+s*.3);c.bezierCurveTo(x+s*.9,y-s*.1,x+s*1.2,y+s*.45,x+s/2,y+s*.95);c.fill()}
+function qr(){
+  const q=qrcode(0,'H');q.addData($('#qu').value);q.make();
+  const n=q.getModuleCount(),k=16,m=3,cv=$('#qr');cv.width=cv.height=(n+m*2)*k;
+  const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);c.fillStyle=$('#qc').value;
+  for(let r=0;r<n;r++)for(let l=0;l<n;l++){if(!q.isDark(r,l))continue;
+    const x=(l+m)*k,y=(r+m)*k,fin=(r<7&&l<7)||(r<7&&l>=n-7)||(r>=n-7&&l<7);
+    fin?c.fillRect(x,y,k,k):heart(c,x,y,k)}
+}
+const S=(type,title,text='',extra='')=>({type,title,text,extra});
+const TPL=[
+S('start','Hai {nama} 💖','Sebelum semuanya dimulai... aku mau minta maaf ya 🥺\nMaafin aku yang belum bisa selalu ada buat kamu,\ndan belum bisa ngasih kamu yang terbaik.\n\nTapi hari ini, aku siapkan sesuatu dari hati buat kamu 💖','Buka kejutannya ✨'),
+S('music','Lagu untukmu 🎵','Nyalakan suaranya ya, ini lagu yang bikin aku mikirin kamu 🎶'),
+S('swipe','Verifikasi Cinta 💘','Geser ke kanan kalau kamu beneran sayang sama aku 😤'),
+S('tap','Tangkap hatiku! 💗','Hatiku kabur-kabur nih, tangkap ya!','5'),
+S('message','Sebelum mulai...','Aku mau bilang terima kasih banyak ya, udah selalu ada buat aku.\nSemua-semuanya, yang ini, yang itu, yang selalu bikin aku seneng,\nbikin aku bahagia tiap hari, asekkk hehe 😝🤭🙈'),
+S('gallery','Awal cerita kita 📸','Geser ke samping ya, banyak yang bikin aku senyum di sini'),
+S('quiz','Tebak-tebakan 🤭','Jangan salah jawab ya, nanti aku ngambek (bohong)','Hewan apa yang paling romantis? | Kucing; Kupu-kupu; Cintanya kamu sama aku | 3\nKenapa aku selalu kangen kamu? | Karena sinyal lagi bagus; Karena kamu sayangnya akuu cintanya akuuuu; Karena lagi lapar | 2'),
+S('cards','Pilih kartu keberuntunganmu 🎴','Ketuk semua kartunya ya','Semoga semua cita-cita baikmu terkabulkan di waktu dekat-dekat ini ✨\nSemua yang kamu mau tahun ini perlahan terkabul 🌸\nKamu itu anugerah terindah buatku 🥰'),
+S('message','Alasan aku sayang kamu 💌','1. Karena tawa kamu bikin hari yang buruk jadi baik.\n2. Karena kamu sabar banget ngadepin aku.\n3. Karena sama kamu, diam pun terasa nyaman.\n4. Karena kamu itu kamu. Itu aja udah cukup 🥹'),
+S('gallery','Kenangan kita 💞','Setiap foto punya cerita kecil di hatiku'),
+S('typing','Aku mau cerita sedikit...','','Dulu aku nggak percaya sama yang namanya jatuh cinta pada pandangan pertama.\nTapi sejak ada kamu, aku jadi percaya bahwa kebahagiaan itu punya wajah, dan wajah itu adalah kamu, {nama} 💗'),
+S('swipe','Masih lanjut kok 🥺','Geser lagi dong, jangan berhenti di sini...'),
+S('gallery','Momen lucu kita 😂','Yang ini bikin aku ketawa tiap lihat'),
+S('wish','Buat harapan ⭐','Tulis satu harapanmu, lalu kirim ke bintang.\nRahasia, cuma kamu yang tahu 🤫'),
+S('message','Surat kecil untukmu ✉️','{nama} sayang,\n\nMakasih ya, kamu selalu ada buat aku. Kamu selalu mengusahakan semuanya, bertahan menghadapi segala macam hal, dan yang paling keren, kamu selalu bisa melewati semua hari-harimu dengan hebat.\n\nLofyu more forever and always, love love 💗'),
+S('video','Ada video spesial 🎬','Tekan play ya, volume dinaikkan sedikit 🔊'),
+S('music','Lagu kita 🎶','Lagu ini cocok didengerin sambil mikirin kita berdua'),
+S('gallery','Momen favoritku 💕','Satu per satu, aku simpan di hati'),
+S('tap','Hujan hati 💞','Sekali lagi, tangkap hatinya ya!','10'),
+S('message','Doa untukmu 🙏','Semoga di umur yang baru ini:\n\n1. Kamu selalu sehat dan bahagia\n2. Semua mimpimu pelan-pelan jadi nyata\n3. Rezekimu lancar dan berkah\n4. Nggak ada lagi hari yang bikin kamu nangis sendirian\n5. Kamu dilimpahi kasih sayang dari orang-orang tersayang\n6. Dijauhkan dari orang-orang yang nggak tulus\n7. Makin dewasa, makin bijak, makin kuat\n8. Hatimu selalu tenang dan ibadahmu makin rajin\n9. Studi dan kariermu sukses\n10. Keluargamu sehat dan harmonis\n11. Kamu selalu dikelilingi orang-orang baik\n12. Senyummu selalu merekah setiap hari\n13. Semua urusanmu dimudahkan\n14. Kamu diberi umur panjang yang barokah\n15. Dan semoga aku masih jadi orang yang kamu pilih, sampai kita halal nanti 🥹'),
+S('gallery','Senyum yang aku suka 🥰','Senyum ini yang bikin aku jatuh cinta lagi dan lagi'),
+S('cards','Kupon spesial 🎁','Hadiah kecil dariku, boleh kamu tukarkan kapan saja','Kupon PELUKAN 24 jam 🤗\nKupon TRAKTIR makanan favoritmu 🍜\nKupon NONTON bareng, kamu yang pilih filmnya 🎬\nKupon DENGERIN curhat tanpa menyela 🥰'),
+S('swipe','Satu lagi... 💝','Geser untuk membuka bagian terakhir'),
+S('message','Yang paling penting','Aku mungkin bukan yang paling romantis,\nbukan juga yang paling pintar merangkai kata.\n\nTapi satu hal yang pasti:\nkamu adalah orang yang paling aku syukuri di hidup ini 💖'),
+S('gallery','Kita, sekarang dan nanti 💖','Foto-foto terakhir, tapi cerita kita masih panjang'),
+S('candle','Waktunya tiup lilin! 🎂','Make a wish dulu, lalu tekan tombolnya 🥹'),
+S('finale','Selamat Ulang Tahun, {nama}! 🎂','Aku sayang kamu hari ini, besok, dan seterusnya.\nI love you more than yesterday, less than tomorrow 💕\n\nTerima kasih sudah lahir ke dunia ini, dan terima kasih sudah mau jadi bagian dari hidupku.\nKamu alasan aku senyum di pagi hari dan tenang di malam hari 🌙\n\nAkuuuu alwayss saaaaayaang ayaang selamanya mmmuach mmuach mmmuach 😚🫶🏼🤍\n\nLofyu more forever and always ayangku, cintaku, kekasihnya aku, lucunya aku, cantiknya aku, calon istri aku yang sholehah mmmuach mmuach mmmuach 😚🫶🏼🤍\n\n- {dari}')];
+function tpl(){if(!confirm('Ganti semua tahap dengan template lengkap (27 tahap)?'))return;sync();
+  if(!D.name)D.name='Anyaaaa';if(!D.from)D.from='Ele';$('#nm').value=D.name;$('#fr').value=D.from;
+  D.stages=JSON.parse(JSON.stringify(TPL));list()}
+init();
+</script></body></html>
